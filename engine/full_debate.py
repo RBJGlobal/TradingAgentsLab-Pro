@@ -521,8 +521,8 @@ def _build_config(config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Merge caller config over the library defaults, failing loud on the essentials.
 
     A missing provider/model key would otherwise silently fall back to the
-    library default, which for a paid product is a confusing wrong-model bug
-    rather than an error.
+    library default, which would be a confusing wrong-model bug rather than
+    an error.
     """
     merged = dict(DEFAULT_CONFIG)
     if config:
