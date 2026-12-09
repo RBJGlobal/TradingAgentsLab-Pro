@@ -65,7 +65,7 @@ Use **Full analysis** (the default) for the complete research graph. The page sh
 
 Trading Agents Lab additions (the desktop app and engine) are licensed under **AGPL-3.0**. The upstream Python core (`tradingagents/`) is Apache 2.0 and remains Apache 2.0. The source is at [github.com/RBJGlobal/TradingAgentsLab-Pro](https://github.com/RBJGlobal/TradingAgentsLab-Pro).
 
-The `LICENSE` file contains AGPL-3.0. `LICENSE-APACHE` contains the Apache 2.0 text. `NOTICE` records modification and attribution. `CLA.md` describes the Contributor License Agreement.
+The `LICENSE` file contains AGPL-3.0. `LICENSE-APACHE` contains the Apache 2.0 text. `NOTICE` records attribution. `CLA.md` describes the Contributor License Agreement.
 
 ### What does AGPL-3.0 mean for users?
 
