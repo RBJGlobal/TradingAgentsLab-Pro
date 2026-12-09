@@ -61,7 +61,7 @@
   font-size: var(--tal-text-sm);
 }
 
-/* Pro marker: a small amber pill so the paid identity reads at a glance. */
+/* Pro marker: a small amber pill so the Pro identity reads at a glance. */
 .brandPro {
   font-family: var(--tal-font-mono);
   font-size: 0.625rem;
