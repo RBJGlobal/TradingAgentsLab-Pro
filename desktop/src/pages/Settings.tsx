@@ -1267,7 +1267,7 @@ function AboutTab({ availability, secretsCount }: AboutTabProps) {
         </div>
         <div className={styles.aboutRow}>
           <dt className={styles.aboutKey}>License</dt>
-          <dd className={styles.aboutValue}>AGPL-3.0, open source (upstream core Apache-2.0)</dd>
+          <dd className={styles.aboutValue}>Apache-2.0, open source (includes the upstream tradingagents core)</dd>
         </div>
         <div className={styles.aboutRow}>
           <dt className={styles.aboutKey}>Posture</dt>

@@ -2,8 +2,7 @@
 
 > **The full-depth companion to [Trading Agents Lab](https://github.com/RBJGlobal/TradingAgentsLab): the same desktop interface, wired to the complete upstream multi-agent research pipeline. Free, open source, bring-your-own-key, zero data collection.**
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Upstream: Apache 2.0](https://img.shields.io/badge/Upstream-Apache%202.0-green.svg)](LICENSE-APACHE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![No Tracking](https://img.shields.io/badge/Tracking-Zero-brightgreen.svg)](#privacy-zero-data-collection)
 
 > **For educational research only.** Trading Agents Lab Pro is **not** a registered investment advisor and does not provide investment, financial, legal, or tax advice. LLM-generated analyses can be inaccurate or hallucinated. Nothing this software produces is a recommendation to buy, sell, or hold any security, cryptocurrency, or other asset. See the [full disclaimer](#disclaimer) below.
@@ -20,7 +19,7 @@ Both apps are free and open source, from the same maker, with the same interface
 | Agents | 8 seats, one turn each | 12 roles, iterative debate rounds |
 | Data | Price summary + headlines fed once | Analysts fetch price history, indicators, fundamentals, and news themselves at tool-call time |
 | Typical run | About a minute | 8 to 15 minutes of genuine research depth |
-| License | AGPL-3.0 | AGPL-3.0 |
+| License | Apache 2.0 | Apache 2.0 |
 
 If you want a quick read, use the Lite app. If you want to watch a research desk actually work, use Pro.
 
@@ -60,8 +59,7 @@ cd desktop && npm install && npm run dev
 
 ## License
 
-- Our application code (desktop app and engine) is licensed **AGPL-3.0** (see [LICENSE](LICENSE)).
-- The bundled upstream `tradingagents/` research core from [Tauric Research](https://github.com/TauricResearch/TradingAgents) remains **Apache-2.0** (see [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE)) and is included unmodified.
+Trading Agents Lab Pro is licensed under the **Apache License, Version 2.0** (see [LICENSE](LICENSE)). The bundled upstream `tradingagents/` research core from [Tauric Research](https://github.com/TauricResearch/TradingAgents) is also Apache 2.0 and is included unmodified (see [NOTICE](NOTICE)). Contributions are accepted under the Apache License 2.0; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Disclaimer
 

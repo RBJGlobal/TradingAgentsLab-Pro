@@ -4,7 +4,7 @@
 
 Trading Agents Lab Pro is a free, open-source desktop application for educational market research and paper trading. It runs the full upstream TradingAgents research graph: tool-using analysts (market, fundamentals, news, social sentiment), bull and bear researchers, a trader, a risk committee and a portfolio manager. They work on a ticker and date you specify, then produce a committee assessment: an analytical stance, a conviction score, thesis strength scores and reasoning. A shorter Quick analysis mode runs a single-model debate. The analysis is for research and paper-trading purposes only. It is not investment advice.
 
-Trading Agents Lab Pro is a standalone trading companion for [Clawless Computer](https://clawless.ai/): an independent product with its own codebase and license, with no connection to Clawless Computer in the app. It is the full-depth companion to the Lite app, Trading Agents Lab. Both are free and open source under AGPL-3.0, and neither collects any data.
+Trading Agents Lab Pro is a standalone trading companion for [Clawless Computer](https://clawless.ai/): an independent product with its own codebase and license, with no connection to Clawless Computer in the app. It is the full-depth companion to the Lite app, Trading Agents Lab. Both are free and open source under Apache 2.0, and neither collects any data.
 
 > **For educational research and paper trading. This is not investment advice.**
 
