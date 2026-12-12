@@ -79,4 +79,4 @@ The status strip at the top of the app has four pills: **Engine**, **Data**, **L
 
 ## For developers
 
-Most people never need this. To run Pro from source, clone [github.com/RBJGlobal/TradingAgentsLab-Pro](https://github.com/RBJGlobal/TradingAgentsLab-Pro) and follow its README: create a Python virtual environment at `engine/.venv`, install `engine/requirements.txt`, then run `npm install` and `npm run dev` in `desktop/`. The Electron main process starts the engine for you. Our additions are AGPL-3.0, and the bundled upstream `tradingagents/` package stays Apache 2.0.
+Most people never need this. To run Pro from source, clone [github.com/RBJGlobal/TradingAgentsLab-Pro](https://github.com/RBJGlobal/TradingAgentsLab-Pro) and follow its README: create a Python virtual environment at `engine/.venv`, install `engine/requirements.txt`, then run `npm install` and `npm run dev` in `desktop/`. The Electron main process starts the engine for you. The whole repository, including the bundled upstream `tradingagents/` package, is licensed Apache 2.0.
