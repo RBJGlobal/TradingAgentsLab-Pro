@@ -47,7 +47,7 @@ The app never tells you what to do. Its output is a stance on the evidence: Bull
 
 ### What is the difference between Pro and the Lite app?
 
-Both are free, open source (AGPL-3.0) desktop apps from the same maker with the same interface family. The Lite app runs a simplified single-pass debate built for watching the pipeline. Trading Agents Lab Pro runs the upstream LangGraph graph: tool-using analysts, multi-round bull and bear and risk debates, and a portfolio-manager assessment with a modeled scenario range and time horizon. Pro also offers **Quick analysis**, a shorter single-model debate similar to the Lite app's. See [how-it-works.md](how-it-works.md).
+Both are free, open source (Apache 2.0) desktop apps from the same maker with the same interface family. The Lite app runs a simplified single-pass debate built for watching the pipeline. Trading Agents Lab Pro runs the upstream LangGraph graph: tool-using analysts, multi-round bull and bear and risk debates, and a portfolio-manager assessment with a modeled scenario range and time horizon. Pro also offers **Quick analysis**, a shorter single-model debate similar to the Lite app's. See [how-it-works.md](how-it-works.md).
 
 ### Does Pro cost anything?
 
@@ -63,17 +63,17 @@ Use **Full analysis** (the default) for the complete research graph. The page sh
 
 ### What license is Trading Agents Lab Pro under?
 
-Trading Agents Lab additions (the desktop app and engine) are licensed under **AGPL-3.0**. The upstream Python core (`tradingagents/`) is Apache 2.0 and remains Apache 2.0. The source is at [github.com/RBJGlobal/TradingAgentsLab-Pro](https://github.com/RBJGlobal/TradingAgentsLab-Pro).
+Trading Agents Lab Pro is licensed under the **Apache License, Version 2.0**. This covers the desktop app, the engine, and the bundled upstream Python core (`tradingagents/`), which is also Apache 2.0. The source is at [github.com/RBJGlobal/TradingAgentsLab-Pro](https://github.com/RBJGlobal/TradingAgentsLab-Pro).
 
-The `LICENSE` file contains AGPL-3.0. `LICENSE-APACHE` contains the Apache 2.0 text. `NOTICE` records attribution. `CLA.md` describes the Contributor License Agreement.
+The `LICENSE` file contains the Apache 2.0 text. `NOTICE` records copyright and attribution.
 
-### What does AGPL-3.0 mean for users?
+### What does Apache 2.0 mean for users?
 
-You can use, modify, and distribute Trading Agents Lab Pro. If you distribute a modified version, you must make the source code of your modifications available under AGPL-3.0. Running it for your own use does not require publishing source.
+You can use, modify, and distribute Trading Agents Lab Pro, including in your own projects, free of charge. If you redistribute it, keep the `LICENSE` and `NOTICE` files and mark any files you changed. The license also includes a patent grant from contributors.
 
-### What does Apache 2.0 mean for the upstream code?
+### Where does the upstream code come from?
 
-The `tradingagents/` directory contains code from Tauric Research's TradingAgents, licensed Apache 2.0. It can be used, modified, and distributed freely. The Pro repository preserves that license in `LICENSE-APACHE` and records attribution in `NOTICE`.
+The `tradingagents/` directory contains code from Tauric Research's TradingAgents, licensed Apache 2.0. The Pro repository includes it unmodified and records attribution in `NOTICE`.
 
 ---
 
@@ -87,7 +87,7 @@ Pro runs that graph itself for a Full analysis, with the library's own agent pro
 
 ### Are changes being contributed back upstream?
 
-Not at this time. Trading Agents Lab is an independent fork under AGPL-3.0 for its additions.
+Not at this time. Trading Agents Lab is an independent fork, licensed Apache 2.0 like the upstream project.
 
 ---
 

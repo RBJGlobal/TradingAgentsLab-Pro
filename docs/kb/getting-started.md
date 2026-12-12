@@ -32,7 +32,7 @@ The app can check GitHub for newer versions. The request carries no ID for you o
 
 ## Step 2: Accept the first-launch agreement
 
-On first launch a **Before you begin** screen appears. It says the app is an educational research tool and not financial advice, that it is free and open source (AGPL-3.0), and that it collects nothing about you. Choose **I Agree** to continue, or **Decline and Quit** to close the app. You are asked again only if the agreement text changes.
+On first launch a **Before you begin** screen appears. It says the app is an educational research tool and not financial advice, that it is free and open source (Apache 2.0), and that it collects nothing about you. Choose **I Agree** to continue, or **Decline and Quit** to close the app. You are asked again only if the agreement changes in substance.
 
 There is no account and no sign-up.
 
