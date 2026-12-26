@@ -393,7 +393,7 @@ ipc.handle('app:check-upstream', async (): Promise<UpstreamCheckResult> => {
 // tracked engine via stopEngine() and then quit / relaunch.
 //
 // Orphan engines from a *previously crashed* session are reaped by the
-// pidfile-targeted reapOrphanEngine() inside startEngine() on the next launch
+// pidfile-targeted reapOrphanEngine() inside launchEngine() on the next launch
 // (Tier 1, 2026-05-23). That replaced the old broad `pkill -f 'engine/.venv/
 // bin/python -m engine'` here, which also killed unrelated dev engines running
 // in other terminals.

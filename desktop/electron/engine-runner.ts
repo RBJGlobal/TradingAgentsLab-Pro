@@ -271,9 +271,7 @@ function launchEngine(
     // The full graph's cross-run memory log, owner-only in userData; the
     // engine copies an existing ~/.tradingagents log in once (memory_log.py).
     engineEnv.TAL_MEMORY_LOG = path.join(app.getPath('userData'), 'memory', 'trading_memory.md');
-    // The upstream library calls load_dotenv() on import, searching upward
-    // from the engine folder; a stray .env (e.g. in /Applications) could set
-    // provider base URLs. The packaged engine reads no .env file at all.
+    // The packaged engine reads no .env file.
     engineEnv.PYTHON_DOTENV_DISABLED = '1';
   } else {
     const repoRoot = path.resolve(app.getAppPath(), '..');
@@ -310,7 +308,8 @@ function launchEngine(
     const timeoutTimer = setTimeout(() => {
       if (handshakeSettled) return;
       handshakeSettled = true;
-      handshakePromise = null;
+      // Only this engine's own handshake; a newer one is left alone.
+      if (child === thisChild) handshakePromise = null;
       try {
         thisChild.kill('SIGKILL');
       } catch {
@@ -338,7 +337,8 @@ function launchEngine(
       if (handshakeSettled) return;
       handshakeSettled = true;
       clearTimeout(timeoutTimer);
-      handshakePromise = null;
+      // Only this engine's own handshake; a newer one is left alone.
+      if (child === thisChild) handshakePromise = null;
       try {
         thisChild.kill('SIGKILL');
       } catch {
@@ -417,7 +417,8 @@ function launchEngine(
       if (handshakeSettled) return;
       handshakeSettled = true;
       clearTimeout(timeoutTimer);
-      handshakePromise = null;
+      // Only this engine's own handshake; a newer one is left alone.
+      if (child === thisChild) handshakePromise = null;
       reject(err);
     });
 
@@ -427,7 +428,8 @@ function launchEngine(
       // Pre-handshake exit: surface the failure to the awaiting caller.
       if (!handshakeSettled) {
         handshakeSettled = true;
-        handshakePromise = null;
+        // Only this engine's own handshake; a newer one is left alone.
+        if (child === thisChild) handshakePromise = null;
         if (child === thisChild) child = null;
         reject(new Error(`engine exited early with code ${code}`));
         return;
@@ -493,6 +495,13 @@ export function stopEngine(): void {
   if (!child && handshakePromise) handshakePromise = null;
   if (child && !child.killed) {
     stoppingIntentionally = true;
+    // Closing stdin makes the engine drop its credentials at once, even if
+    // it is slow to act on SIGTERM.
+    try {
+      child.stdin?.end();
+    } catch {
+      /* already closed */
+    }
     child.kill('SIGTERM');
     child = null;
     handshakePromise = null;
