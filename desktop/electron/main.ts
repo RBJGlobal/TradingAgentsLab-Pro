@@ -11,6 +11,7 @@ import {
   startEngine,
   stopEngine,
   type EngineHandshake,
+  onSignatureFailure,
 } from './engine-runner';
 import {
   affectsEngine,
@@ -40,14 +41,19 @@ import { CONSENT_VERSION, getAcceptedVersion, recordConsent } from './consent';
 import { registerUpdater } from './updater';
 import { ipc, setTrustedUrlCheck } from './guarded-ipc';
 import { guardNavigation, guardPermissions, makeTrustedUrlCheck } from './security';
-import { debugSwitchIn } from './debug-switches';
+import { debugSwitchIn, explainRefusal, switchLabel } from './debug-switches';
 import { isPackagedApp } from './release-build';
 
 // Before anything else: a packaged build never runs with a debugging switch
 // (see debug-switches.ts).
-if (isPackagedApp() && debugSwitchIn(process.argv, (n) => app.commandLine.hasSwitch(n))) {
-  app.exit(1);
-  process.exit(1);
+{
+  const refused = isPackagedApp() ? debugSwitchIn(process.argv, (n) => app.commandLine.hasSwitch(n)) : null;
+  if (refused) {
+    process.stderr.write(`[startup] refused command-line option ${switchLabel(refused)}\n`);
+    explainRefusal('Trading Agents Lab Pro', refused, spawn);
+    app.exit(1);
+    process.exit(1);
+  }
 }
 
 // A packaged app always verifies TLS certificates in its own requests
@@ -66,6 +72,16 @@ process.env.APP_ROOT = path.join(__dirname, '..');
 // Repo / package names stay one word ("TradingAgentsLab") — only the
 // user-facing display surface is three words.
 app.setName('Trading Agents Lab Pro');
+
+// A failed signature check means this copy of the app was changed after it
+// was built; say so plainly instead of showing only a generic engine error.
+onSignatureFailure(() => {
+  void dialog.showMessageBox({
+    type: 'error',
+    message: 'Trading Agents Lab Pro cannot run analyses',
+    detail: 'This copy of the app is damaged or modified. Please reinstall it from tradingagentslab.ai.',
+  });
+});
 
 const VITE_DEV_SERVER_URL = getDevServerUrl();
 
