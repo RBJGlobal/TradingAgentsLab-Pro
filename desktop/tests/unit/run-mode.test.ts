@@ -20,9 +20,13 @@ vi.mock('../../src/lib/cost-guard', async (orig) => ({
   ...(await orig<typeof import('../../src/lib/cost-guard')>()),
   reserveCostGuard: (...a: unknown[]) => { order.push('reserve'); return reserveCostGuard(...a); },
 }));
+const SAVED = new Set(['llm:anthropic', 'llm:openrouter', 'data:alpha-vantage']);
 vi.mock('../../src/lib/secrets', () => ({
-  getSecret: async (name: string) =>
-    name === 'llm:anthropic' ? 'sk-ant-test' : name === 'llm:openrouter' ? 'sk-or-test' : null,
+  hasSecret: async (name: string) => SAVED.has(name),
+  hasSecrets: async (names: string[]) => names.every((n) => SAVED.has(n)),
+  getSecret: async () => {
+    throw new Error('the renderer must not read a saved key');
+  },
 }));
 vi.mock('../../src/lib/webhooks', () => ({ loadWebhooks: async () => [] }));
 
@@ -80,6 +84,10 @@ describe('runAnalysis by mode', () => {
     expect(start.engine).toBe('pro');
     expect(start.pro_config.deep_think_llm).toBe('claude-sonnet-5-5');
     expect(reserve.pro).toBeDefined();
+    // Saved credentials are named, never carried.
+    expect(start.provider_config.auth).toEqual({ type: 'stored' });
+    expect(start.alpha_vantage_key).toBe('stored');
+    expect(reserve.auth_kind).toBe('api_key');
   });
 
   it('quick: engine quick, no pro_config, simplified estimate on the picked model', async () => {

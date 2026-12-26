@@ -5,6 +5,7 @@ import {
   MenuItemConstructorOptions,
   shell,
 } from 'electron';
+import { isPackagedApp } from './release-build';
 
 /** Routes the renderer hash router knows about. */
 type Route = 'analyze' | 'watchlist' | 'history' | 'settings';
@@ -90,7 +91,10 @@ function buildMenu(getWin: () => BrowserWindow | null): Menu {
     submenu: [
       { role: 'reload' },
       { role: 'forceReload' },
-      { role: 'toggleDevTools' },
+      // Development builds only.
+      ...(isPackagedApp()
+        ? []
+        : [{ role: 'toggleDevTools' } satisfies MenuItemConstructorOptions]),
       { type: 'separator' },
       { role: 'resetZoom' },
       { role: 'zoomIn' },

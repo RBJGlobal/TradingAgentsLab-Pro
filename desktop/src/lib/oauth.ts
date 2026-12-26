@@ -1,10 +1,9 @@
 /**
  * Renderer-side wrapper for the OpenAI OAuth bridge exposed by preload.
  *
- * The renderer never holds the access/refresh tokens longer than necessary —
- * `getOpenAICredentialsForRequest()` is called just before building the WS
- * start frame, attaches the access token, and returns. Tokens never live in
- * React state.
+ * The renderer never holds the access or refresh token: `prepareOpenAIOAuth()`
+ * asks the main process to refresh the sign-in if needed and hand it to the
+ * engine, and requests then name it (`{type: 'stored', kind: 'oauth'}`).
  */
 
 import { OAUTH_ENABLED } from './feature-flags';
@@ -33,14 +32,6 @@ export interface OAuthStatus {
 export interface OAuthProgressEvent { message: string }
 export interface OAuthPromptEvent { message: string; placeholder?: string }
 
-export interface OAuthCredentials {
-  access: string;
-  refresh: string;
-  expires: number;
-  email?: string;
-  /** Required for the Codex backend's `chatgpt-account-id` header. */
-  accountId?: string;
-}
 
 function bridge() {
   if (!window.tradingAgentsLab?.oauth) {
@@ -95,12 +86,14 @@ export function submitOAuthPromptResponse(value: string): void {
 }
 
 /**
- * Fetch fresh credentials from the main process. The main-process service
- * silently refreshes if the cached access token is within a 60s window of
- * expiry. Used by `Analyze.tsx` immediately before calling `streamDebate`.
+ * Get the ChatGPT sign-in ready for an engine request: the main process
+ * refreshes the access token if it is near expiry and hands it to the engine
+ * directly. Returns only whether a sign-in exists; no token reaches this
+ * page. Call it right before a run, a model list or a Telegram refresh, and
+ * send `{type: 'stored', kind: 'oauth'}` as the auth.
  */
-export function getOpenAICredentialsForRequest(): Promise<OAuthCredentials | null> {
-  return bridge().openaiCredentials();
+export async function prepareOpenAIOAuth(): Promise<boolean> {
+  return (await bridge().openaiPrepare()).connected;
 }
 
 export function onOAuthProgress(

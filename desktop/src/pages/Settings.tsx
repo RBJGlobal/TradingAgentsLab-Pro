@@ -5,7 +5,7 @@ import { STANCES, stanceLabel } from '../lib/stance';
 import {
   deleteSecret,
   getAvailability,
-  getSecret,
+  hasSecret,
   listSecrets,
   onSecretsRecovered,
   setSecret,
@@ -15,7 +15,7 @@ import {
 } from '../lib/secrets';
 import {
   disconnectOpenAIOAuth,
-  getOpenAICredentialsForRequest,
+  prepareOpenAIOAuth,
   getOpenAIOAuthStatus,
   onOAuthProgress,
   onOAuthPrompt,
@@ -489,18 +489,8 @@ export function AlpacaRows({
     let cancelled = false;
     setProbe({ phase: 'checking' });
     void (async () => {
-      const [keyId, secret] = await Promise.all([
-        getSecret(ALPACA_KEY_ID_SECRET).catch(() => null),
-        getSecret(ALPACA_SECRET_SECRET).catch(() => null),
-      ]);
-      const result =
-        keyId && secret
-          ? await testAlpacaConnection({ keyId, secret })
-          : ({
-              ok: false,
-              status: 'unreachable',
-              detail: 'The saved keys could not be read from secure storage.',
-            } as const);
+      // The engine checks the saved keys; this page never reads them.
+      const result = await testAlpacaConnection({ stored: true });
       if (!cancelled) setProbe({ phase: 'done', result });
     })();
     return () => {
@@ -572,15 +562,8 @@ function SecretRowItem({ row, listing, disabled, onChange, pillOverride }: Secre
     setTesting(true);
     setTestResult(null);
     try {
-      const apiKey = await getSecret(row.secretKey);
-      if (!apiKey) {
-        setTestResult({ ok: false, error: 'no stored key' });
-        return;
-      }
-      const result = await testLLMConnection({
-        provider: row.testProvider,
-        apiKey,
-      });
+      // The engine tests the saved key; this page never reads it.
+      const result = await testLLMConnection({ provider: row.testProvider });
       setTestResult(result);
     } catch (err) {
       setTestResult({
@@ -1416,8 +1399,7 @@ function WebhooksTab({ availability }: WebhooksTabProps) {
   const onPersist = useCallback(
     async (next: WebhookConfig[]) => {
       try {
-        await saveWebhooks(next);
-        setWebhooksState(next);
+        setWebhooksState(await saveWebhooks(next));
         setSaveError(null);
       } catch (err) {
         setSaveError(err instanceof Error ? err.message : 'save failed');
@@ -1445,13 +1427,20 @@ function WebhooksTab({ availability }: WebhooksTabProps) {
         secret: cfg.secret?.trim() || undefined,
         telegram_chat_id: cfg.telegram_chat_id?.trim() || undefined,
       };
-      if (!trimmed.url.startsWith('https://') && !trimmed.url.startsWith('http://')) {
+      // A saved receiver's URL is not sent back to this page: an empty URL
+      // on one keeps the saved URL.
+      const keepsSavedUrl = !trimmed.url && Boolean(trimmed.url_hint);
+      if (
+        !keepsSavedUrl &&
+        !trimmed.url.startsWith('https://') &&
+        !trimmed.url.startsWith('http://')
+      ) {
         setSaveError('URL must start with http:// or https://');
         return;
       }
       if (trimmed.kind === 'telegram') {
         const token = extractTelegramToken(trimmed.url);
-        if (!token) {
+        if (!token && !keepsSavedUrl) {
           setSaveError('Bot Token is required for Telegram.');
           return;
         }
@@ -1548,7 +1537,7 @@ function WebhooksTab({ availability }: WebhooksTabProps) {
                   )}
                 </div>
                 <div className={styles.rowNote}>
-                  {hostFromUrl(w.url) || '(invalid URL)'}
+                  {w.url_hint || hostFromUrl(w.url) || '(invalid URL)'}
                 </div>
               </div>
               <div className={styles.rowAside}>
@@ -1702,7 +1691,11 @@ function WebhookEditor({ config, onCancel, onSave }: WebhookEditorProps) {
               onChange={(e) =>
                 setDraft({ ...draft, url: buildTelegramUrl(e.target.value) })
               }
-              placeholder="123456789:ABCdef-GhIJklmnOPqrsTUVwxyz"
+              placeholder={
+                draft.url_hint
+                  ? 'Saved. Leave blank to keep it.'
+                  : '123456789:ABCdef-GhIJklmnOPqrsTUVwxyz'
+              }
               data-testid="webhook-url-input"
             />
             <p className={styles.hint}>
@@ -1738,7 +1731,9 @@ function WebhookEditor({ config, onCancel, onSave }: WebhookEditorProps) {
             value={draft.url}
             onChange={(e) => setDraft({ ...draft, url: e.target.value })}
             placeholder={
-              draft.kind === 'slack'
+              draft.url_hint
+                ? `Saved (${draft.url_hint}). Leave blank to keep it.`
+                : draft.kind === 'slack'
                 ? 'https://hooks.slack.com/services/...'
                 : draft.kind === 'discord'
                   ? 'https://discord.com/api/webhooks/<id>/<token>'
@@ -1757,7 +1752,7 @@ function WebhookEditor({ config, onCancel, onSave }: WebhookEditorProps) {
             className={styles.input}
             value={draft.secret ?? ''}
             onChange={(e) => setDraft({ ...draft, secret: e.target.value })}
-            placeholder="any string"
+            placeholder={draft.has_secret ? 'Saved. Leave blank to keep it.' : 'any string'}
           />
           <p className={styles.hint}>
             When set, requests carry{' '}
@@ -1830,7 +1825,7 @@ function WebhookEditor({ config, onCancel, onSave }: WebhookEditorProps) {
           type="button"
           className={styles.actionPrimary}
           onClick={() => onSave(draft)}
-          disabled={!draft.url.trim()}
+          disabled={!draft.url.trim() && !draft.url_hint}
           data-testid="webhook-save-button"
         >
           Save
@@ -1870,12 +1865,12 @@ function AlphaVantageSignupCallout({
     if (!bridge?.avSignup) return;
     setStatus('opening');
     try {
-      const key = await bridge.avSignup.getFreeKey();
-      if (!key) {
+      // Main saves the captured key; it never comes back to this page.
+      const { saved } = await bridge.avSignup.getFreeKey();
+      if (!saved) {
         setStatus('cancelled');
         return;
       }
-      await bridge.secrets.set('data:alpha-vantage', key);
       setStatus('saved');
       onSaved();
     } catch {
@@ -2520,23 +2515,16 @@ async function buildBotProviderConfig(provider: BotProvider): Promise<
   const model = BOT_PROVIDER_DEFAULT_MODEL[provider];
 
   if (provider === 'openai') {
-    // OAuth preferred. `getOpenAICredentialsForRequest` refreshes silently
-    // if the cached token is within 60s of expiry; on full failure it
-    // returns null and we fall through to the API-key path.
+    // OAuth preferred. The main process refreshes the sign-in if it is
+    // near expiry and hands it to the engine; the bot's runs read it there.
+    // With no sign-in we fall through to the API-key path.
     try {
-      const creds = await getOpenAICredentialsForRequest();
-      if (creds) {
+      if (await prepareOpenAIOAuth()) {
         return {
           kind: 'oauth',
           config: {
             provider: 'openai',
-            auth: {
-              type: 'oauth',
-              access: creds.access,
-              refresh: creds.refresh,
-              expires: creds.expires,
-              account_id: creds.accountId,
-            },
+            auth: { type: 'stored', kind: 'oauth' },
             // OpenAI Codex backend uses a different default model than the
             // API path (Codex rejects gpt-4o-mini etc.). Mirror the Analyze
             // page's OAuth default.
@@ -2551,15 +2539,14 @@ async function buildBotProviderConfig(provider: BotProvider): Promise<
     }
   }
 
-  const apiKey = await getSecret(PROVIDER_SECRET_KEY[provider]);
-  if (!apiKey) {
+  if (!(await hasSecret(PROVIDER_SECRET_KEY[provider]))) {
     return null;
   }
   return {
     kind: 'api_key',
     config: {
       provider,
-      auth: { type: 'api_key', api_key: apiKey },
+      auth: { type: 'stored' },
       model,
       max_tokens: 400,
     },
@@ -2637,8 +2624,7 @@ function TelegramBotPanel() {
   useEffect(() => {
     void (async () => {
       try {
-        const existing = await getSecret(TELEGRAM_BOT_TOKEN_KEY);
-        setHasStoredToken(Boolean(existing));
+        setHasStoredToken(await hasSecret(TELEGRAM_BOT_TOKEN_KEY));
       } catch {
         setHasStoredToken(false);
       }
@@ -2675,10 +2661,7 @@ function TelegramBotPanel() {
 
   const onStart = useCallback(async () => {
     setError(null);
-    const effectiveToken = token.trim() || (hasStoredToken
-      ? (await getSecret(TELEGRAM_BOT_TOKEN_KEY)) ?? ''
-      : '');
-    if (!effectiveToken) {
+    if (!token.trim() && !hasStoredToken) {
       setError('Bot token is required. Paste the token from BotFather.');
       return;
     }
@@ -2723,8 +2706,10 @@ function TelegramBotPanel() {
       } catch {
         // non-fatal; engine state remains the source of truth
       }
+      // The engine uses the saved token (the main process hands it over);
+      // a token just typed was saved above.
       const s = await startTelegramBot({
-        token: effectiveToken,
+        token: '',
         allowlist,
         daily_cap_usd: cap,
         provider_config: built.config,

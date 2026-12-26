@@ -25,7 +25,17 @@ interface SecretListingBridge {
 interface SecretEntryBridge {
   hint: string;
   updatedAt: string;
-  cipher: string;
+}
+
+interface WebhookForRendererBridge {
+  id: string;
+  name: string;
+  kind: string;
+  url: string;
+  url_hint: string;
+  has_secret: boolean;
+  telegram_chat_id?: string;
+  filter: unknown;
 }
 
 interface CorruptionRecoveryBridge {
@@ -45,6 +55,8 @@ interface SecretsBridge {
   get: (key: string) => Promise<string | null>;
   list: () => Promise<SecretListingBridge[]>;
   delete: (key: string) => Promise<boolean>;
+  listWebhooks: () => Promise<WebhookForRendererBridge[]>;
+  saveWebhooks: (configs: unknown[]) => Promise<WebhookForRendererBridge[]>;
   onRecovered: (
     handler: (info: CorruptionRecoveryBridge) => void,
   ) => () => void;
@@ -69,21 +81,15 @@ interface OAuthStatusBridge {
 interface OAuthProgressEventBridge { message: string }
 interface OAuthPromptEventBridge { message: string; placeholder?: string }
 
-interface OAuthCredentialsBridge {
-  access: string;
-  refresh: string;
-  expires: number;
-  email?: string;
-  accountId?: string;
-}
-
 interface OAuthBridge {
   openaiStart: () => Promise<OAuthStartResultBridge>;
   openaiStatus: () => Promise<OAuthStatusBridge>;
   openaiDisconnect: () => Promise<boolean>;
   openaiMarkExpired: () => Promise<void>;
   openaiPromptResponse: (value: string) => void;
-  openaiCredentials: () => Promise<OAuthCredentialsBridge | null>;
+  /** Refresh the ChatGPT sign-in if needed and hand it to the engine.
+   * Returns no token. */
+  openaiPrepare: () => Promise<{ connected: boolean }>;
   onProgress: (handler: (event: OAuthProgressEventBridge) => void) => () => void;
   onPrompt: (handler: (event: OAuthPromptEventBridge) => void) => () => void;
 }
@@ -151,7 +157,6 @@ interface UpdatesBridge {
 }
 
 interface TradingAgentsLabBridge {
-  version: string;
   platform: NodeJS.Platform;
   getEngineHandshake: () => Promise<EngineHandshakeBridge>;
   onEngineExited: (handler: () => void) => () => void;
@@ -159,7 +164,7 @@ interface TradingAgentsLabBridge {
   updates: UpdatesBridge;
   secrets: SecretsBridge;
   avSignup: {
-    getFreeKey: () => Promise<string | null>;
+    getFreeKey: () => Promise<{ saved: boolean }>;
   };
   transcript: {
     /** Writes a standalone HTML transcript to userData/transcripts and
