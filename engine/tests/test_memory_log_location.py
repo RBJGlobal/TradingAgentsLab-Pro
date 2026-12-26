@@ -26,18 +26,19 @@ def test_prepare_creates_owner_only_folder_and_file(tmp_path):
     assert _mode(target.parent) == 0o700
 
 
-def test_legacy_log_is_copied_once_and_left_untouched(tmp_path):
+def test_legacy_log_is_copied_once_and_only_made_private(tmp_path):
     legacy = tmp_path / "home" / ".tradingagents" / "memory" / "trading_memory.md"
     legacy.parent.mkdir(parents=True)
     legacy.write_text("## NVDA 2026-05-01\nentry\n")
     legacy.chmod(0o644)
-    before = (legacy.read_bytes(), _mode(legacy))
+    before = legacy.read_bytes()
     target = tmp_path / "ud" / "memory" / "trading_memory.md"
 
     memory_log.prepare(target, legacy=legacy)
     assert target.read_text() == "## NVDA 2026-05-01\nentry\n"
     assert _mode(target) == 0o600
-    assert (legacy.read_bytes(), _mode(legacy)) == before  # never moved or changed
+    assert legacy.read_bytes() == before  # never moved or edited
+    assert _mode(legacy) == 0o600
 
     # Cleared later by the user: the old entries do not come back.
     target.unlink()

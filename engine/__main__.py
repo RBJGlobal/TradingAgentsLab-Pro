@@ -88,6 +88,14 @@ def _selftest_full_debate() -> None:
     whole import graph is bundled; a traceback names exactly what is not.
     """
     from . import full_debate  # noqa: F401 — the import IS the test
+    from curl_cffi.requests import models
+    from langsmith import utils as langsmith_utils
+
+    # The settings main() applied still hold once every library is loaded.
+    if models.loads is not json.loads:
+        raise RuntimeError("market-data responses do not use the standard json module")
+    if langsmith_utils.tracing_is_enabled():
+        raise RuntimeError("tracing is on")
 
     sys.stdout.write("selftest ok: full_debate import graph loads\n")
 
@@ -97,6 +105,13 @@ def main() -> None:
     from .redact import RedactingStream
 
     sys.stderr = RedactingStream(sys.stderr)
+    # Before anything imports the analysis or market-data libraries.
+    from .library_settings import apply as apply_library_settings
+
+    apply_library_settings()
+    from .private_files import use_private_umask
+
+    use_private_umask()
     if os.environ.get("TAL_SELFTEST") == "full_debate":
         _selftest_full_debate()
         return
