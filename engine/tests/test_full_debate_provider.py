@@ -93,7 +93,7 @@ def test_setup_failure_is_a_run_error_event(monkeypatch):
 @pytest.fixture
 def client(tmp_db):
     app = build_app(token=TOKEN)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         c.headers["Authorization"] = f"Bearer {TOKEN}"
         yield c
 
@@ -117,7 +117,7 @@ def test_ws_turns_a_raising_debate_into_run_error(client, monkeypatch):
     monkeypatch.setattr(fd, "full_debate", raising_full_debate)
 
     received: list[dict] = []
-    with client.websocket_connect(f"/stream?token={TOKEN}") as ws:
+    with client.websocket_connect(f"ws://127.0.0.1/stream?token={TOKEN}") as ws:
         ws.send_json({
             "ticker": "NVDA", "trade_date": "2026-11-20", "engine": "pro",
             "pro_config": {"deep_think_llm": GEMINI, "quick_think_llm": GEMINI},

@@ -166,6 +166,8 @@ _RESERVATION_ADDED_COLUMNS: tuple[tuple[str, str], ...] = (
     ("usd_limit", "REAL"),
     ("limit_reason", "TEXT"),
     ("limit_dimension", "TEXT"),
+    ("provider", "TEXT"),
+    ("claimed", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 
@@ -840,11 +842,11 @@ def reserve(
             INSERT INTO cost_reservations (
                 id, created_at, expires_at, est_cost_usd, auth_kind,
                 override, finalized, finalized_cost_usd,
-                usd_limit, limit_reason, limit_dimension
-            ) VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?)
+                usd_limit, limit_reason, limit_dimension, provider, claimed
+            ) VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?, ?, 0)
             """,
             (rid, _iso(now), _iso(expires), est, auth_kind, 1 if override else 0,
-             limit, reason, dimension),
+             limit, reason, dimension, provider),
         )
         conn.commit()
     return ReserveResult(
@@ -857,6 +859,45 @@ def reserve(
         limit_reason=reason,
         limit_dimension=dimension,
     )
+
+
+def claim_reservation(
+    reservation_id: str,
+    *,
+    model: str,
+    auth_kind: str,
+    max_tokens: int,
+    provider: Optional[str] = None,
+    pro: Optional[dict] = None,
+) -> bool:
+    """Bind a caller-supplied reservation to the run that is about to start.
+
+    Succeeds (once) only when the reservation exists, is not finalized,
+    expired or already claimed, was made for the same provider and auth
+    kind, and its reserved amount covers this run's estimate (the same
+    `estimate_for_request` the reserve used). Any other id is refused, and
+    the caller must reserve afresh so the caps and the mid-run limit are
+    set for this run.
+    """
+    if not reservation_id or not isinstance(reservation_id, str):
+        return False
+    initialize()
+    needed = estimate_for_request(
+        model=model, auth_kind=auth_kind, max_tokens=max_tokens, provider=provider, pro=pro
+    )
+    with _connect() as conn:
+        _sweep_expired_reservations(conn)
+        cur = conn.execute(
+            """
+            UPDATE cost_reservations SET claimed = 1
+            WHERE id = ? AND finalized = 0 AND claimed = 0
+              AND expires_at > ? AND auth_kind = ?
+              AND provider IS ? AND est_cost_usd >= ?
+            """,
+            (reservation_id, _iso(_utcnow()), auth_kind, provider, needed - 1e-9),
+        )
+        conn.commit()
+        return cur.rowcount == 1
 
 
 def run_usd_limit(reservation_id: Optional[str]) -> Optional[RunLimit]:

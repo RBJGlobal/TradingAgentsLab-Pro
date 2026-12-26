@@ -53,6 +53,7 @@ import math
 import os
 import re
 import sys
+from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Dict, List, Optional
 
 from langchain_core.callbacks import BaseCallbackHandler
@@ -527,6 +528,11 @@ def _build_config(config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     merged = dict(DEFAULT_CONFIG)
     if config:
         merged.update(config)
+    # Packaged app: the memory log lives in the app's own folder, owner-only
+    # (see memory_log.py). Set after the merge so a caller cannot move it.
+    from .memory_log import apply_to as _use_app_memory_log
+
+    _use_app_memory_log(merged)
     missing = [k for k in ("llm_provider", "deep_think_llm", "quick_think_llm") if not merged.get(k)]
     if missing:
         raise ValueError(f"full_debate config missing required keys: {missing}")
@@ -986,6 +992,16 @@ async def full_debate(
                 )
         except Exception:
             pass  # memory is best-effort; never fail the run over it
+        # The library rewrites the log through a temp file (umask modes):
+        # make it owner-only again (packaged app, see memory_log.py).
+        try:
+            from .memory_log import secure as _secure_memory_log
+
+            if merged_cfg_path := (getattr(graph, "config", {}) or {}).get("memory_log_path"):
+                if os.environ.get("TAL_MEMORY_LOG"):
+                    _secure_memory_log(Path(merged_cfg_path))
+        except Exception:
+            pass
 
         yield {
             "type": "session.complete",

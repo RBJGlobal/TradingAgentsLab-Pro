@@ -11,7 +11,7 @@
  *   `detail` so the caller can populate the override modal
  */
 
-import { handshake } from './engine-client';
+import { authKindOf, handshake, type ProviderAuth } from './engine-client';
 
 // ---- Types ------------------------------------------------------------------
 
@@ -114,7 +114,7 @@ export interface CostGuardBlockedEvent {
 export function buildProReserveRequest(
   providerConfig: {
     provider: string;
-    auth: { type: 'api_key' | 'oauth' | 'local' };
+    auth: ProviderAuth;
     model?: string;
   },
   proConfig: CostGuardProFields,
@@ -131,7 +131,7 @@ export function buildProReserveRequest(
     // Kept for older engines without the Pro estimator: they reserve against
     // this single (deep) model.
     model: proConfig.deep_think_llm || providerConfig.model || '',
-    auth_kind: providerConfig.auth.type,
+    auth_kind: authKindOf(providerConfig.auth),
     max_tokens: maxTokens,
     provider: providerConfig.provider,
     pro,

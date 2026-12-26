@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron';
+import { BrowserWindow, session } from 'electron';
 
 /**
  * In-app Alpha Vantage free-key signup (defensive against funnelling our paying
@@ -14,6 +14,32 @@ import { BrowserWindow } from 'electron';
  */
 
 const AV_KEY_URL = 'https://www.alphavantage.co/support/#api-key';
+
+// An in-memory session of its own: the external page shares no cookies,
+// storage or cache with the app, and nothing is kept after the window closes.
+const AV_PARTITION = 'av-signup';
+
+/** The window may only show Alpha Vantage's own https pages. */
+export function isAlphaVantageUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    return (
+      u.protocol === 'https:' &&
+      (host === 'alphavantage.co' || host.endsWith('.alphavantage.co'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Pull the issued key out of the result page text, if it is there. */
+export function extractIssuedKey(text: unknown): string | null {
+  if (typeof text !== 'string') return null;
+  const m = text.match(KEY_IN_RESULT);
+  return m && m[1] ? m[1].toUpperCase() : null;
+}
 
 // Alpha Vantage's confirmed result message: "Welcome to Alpha Vantage! Here is
 // your API key: XXXXXXXXXXXXXXXX. Please record this API key at a safe place..."
@@ -49,11 +75,37 @@ export function openAlphaVantageSignup(
         nodeIntegration: false,
         contextIsolation: true,
         sandbox: true,
+        partition: AV_PARTITION,
+        navigateOnDragDrop: false,
+        webviewTag: false,
       },
     });
 
     // Keep the flow contained: deny any popups the external page tries to open.
     child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+    // There is no address bar, so the window must never show another site.
+    const stayOnAlphaVantage = (event: { preventDefault: () => void }, url?: string) => {
+      if (!isAlphaVantageUrl(url)) event.preventDefault();
+    };
+    const wcOn = child.webContents.on.bind(child.webContents) as unknown as (
+      e: string,
+      l: (...a: any[]) => void,
+    ) => void;
+    wcOn('will-navigate', (e: { preventDefault: () => void }, url: string) => stayOnAlphaVantage(e, url));
+    // Main frame only: embedded frames (a CAPTCHA, for instance) may come from
+    // other hosts, and the window still only ever shows Alpha Vantage.
+    const mainFrameOnly = (e: { preventDefault: () => void; url: string; isMainFrame?: boolean }) => {
+      if (e.isMainFrame !== false) stayOnAlphaVantage(e, e.url);
+    };
+    wcOn('will-redirect', mainFrameOnly);
+    wcOn('will-frame-navigate', mainFrameOnly);
+    wcOn('will-attach-webview', (e: { preventDefault: () => void }) => e.preventDefault());
+
+    // No camera, location, notifications or anything else for the external page.
+    const avSession = session.fromPartition(AV_PARTITION);
+    avSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+    avSession.setPermissionCheckHandler(() => false);
 
     let settled = false;
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -76,15 +128,15 @@ export function openAlphaVantageSignup(
         finish(null);
         return;
       }
+      // Only trust text on Alpha Vantage's own page.
+      if (!isAlphaVantageUrl(child.webContents.getURL())) return;
       child.webContents
         .executeJavaScript(
           'document.documentElement ? document.documentElement.innerText : ""',
         )
         .then((text: unknown) => {
-          if (typeof text === 'string') {
-            const m = text.match(KEY_IN_RESULT);
-            if (m && m[1]) finish(m[1]);
-          }
+          const key = extractIssuedKey(text);
+          if (key) finish(key);
         })
         .catch(() => {
           /* page navigating / not ready yet — keep polling */
