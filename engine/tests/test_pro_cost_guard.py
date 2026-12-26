@@ -639,7 +639,7 @@ def test_token_cap_abort_is_also_billed_as_unrecorded(tmp_db, monkeypatch):
 @pytest.fixture
 def client(tmp_db):
     app = build_app(token=TOKEN)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         c.headers["Authorization"] = f"Bearer {TOKEN}"
         yield c
 
@@ -672,7 +672,7 @@ def test_endpoint_and_ws_auto_reserve_agree(client, tmp_db, monkeypatch):
     endpoint_est = client.post("/cost-guard/reserve", json=body).json()["est_cost_usd"]
     check_est = client.post("/cost-guard/check", json=body).json()["est_reservation_usd"]
 
-    with client.websocket_connect(f"/stream?token={TOKEN}") as ws:
+    with client.websocket_connect(f"ws://127.0.0.1/stream?token={TOKEN}") as ws:
         ws.send_json({
             "ticker": "NVDA", "trade_date": "2026-11-13", "engine": "pro",
             "pro_config": pro_config,
