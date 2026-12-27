@@ -1145,8 +1145,7 @@ def _run_limit(
     auth_kind: str,
     override: bool,
 ) -> tuple[Optional[float], Optional[str], Optional[str]]:
-    """(limit_usd, reason, dimension) for a new reservation (founder rule,
-    2026-11-14). `spend` must EXCLUDE this reservation.
+    """(limit_usd, reason, dimension) for a new reservation. `spend` must EXCLUDE this reservation.
 
     - OAuth / local: (None, None, None). They cost $0; no USD stop.
     - Normal run: the smallest headroom across enabled USD caps, where
