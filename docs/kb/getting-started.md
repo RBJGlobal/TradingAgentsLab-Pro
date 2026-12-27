@@ -12,7 +12,7 @@ order: 10
 
 ## What you need
 
-- **A Mac running macOS 12 or later.** Pro is distributed as a macOS DMG. Other platforms are not tested.
+- **A Mac running macOS 13 or later.** Pro is distributed as a macOS DMG. Other platforms are not tested.
 - **An API key from an LLM provider** (or, for OpenAI, a ChatGPT sign-in). Pro bills your own account, so you bring the key. Anthropic is API key only. See [configuring-llm-providers.md](configuring-llm-providers.md).
 - **Nothing else.** The Python engine is bundled inside the app. You do not install Python or Node.js.
 

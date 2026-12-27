@@ -23,6 +23,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from .private_files import tighten
+
 LEGACY_PATH = Path.home() / ".tradingagents" / "memory" / "trading_memory.md"
 _MARKER = ".legacy-memory-copied"
 
@@ -56,6 +58,7 @@ def prepare(path: Path, legacy: Path = LEGACY_PATH) -> Path:
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     _refuse_symlink(folder)
     os.chmod(folder, 0o700)
+    tighten(legacy)
     _refuse_symlink(path)
     marker = folder / _MARKER
     if not marker.exists():
